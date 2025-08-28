@@ -46,11 +46,29 @@ export function GuideContent({ sectionId }: GuideContentProps) {
   const queryClient = useQueryClient();
 
   const { data: section, isLoading, error } = useQuery<GuideSection>({
-    queryKey: ["/api/guide/content", { section: sectionId }],
+    queryKey: ["/api/guide/content", "section", sectionId],
+    queryFn: async () => {
+      const response = await fetch(`/api/guide/content?section=${sectionId}`, {
+        credentials: "include"
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch: ${response.status}`);
+      }
+      return response.json();
+    },
   });
 
-  const { data: bookmarkStatus } = useQuery({
+  const { data: bookmarkStatus } = useQuery<{ isBookmarked: boolean }>({
     queryKey: ["/api/bookmarks/check", sectionId],
+    queryFn: async () => {
+      const response = await fetch(`/api/bookmarks/check/${sectionId}`, {
+        credentials: "include"
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch: ${response.status}`);
+      }
+      return response.json();
+    },
   });
 
   const addBookmarkMutation = useMutation({
