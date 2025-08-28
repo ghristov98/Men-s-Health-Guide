@@ -1,0 +1,215 @@
+import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { 
+  UserRound, 
+  Home, 
+  List, 
+  Swords, 
+  Settings, 
+  Zap, 
+  Route, 
+  Search, 
+  Bookmark, 
+  Bot, 
+  UsersRound, 
+  BarChart, 
+  LogOut,
+  Crown
+} from "lucide-react";
+
+interface SidebarProps {
+  className?: string;
+  currentSection?: string;
+}
+
+interface UserBookmark {
+  id: number;
+  contentId: string;
+  title: string;
+}
+
+export function Sidebar({ className, currentSection = "overview" }: SidebarProps) {
+  const { user } = useAuth();
+  
+  const { data: bookmarks } = useQuery<UserBookmark[]>({
+    queryKey: ["/api/bookmarks"],
+  });
+
+  const bookmarkCount = bookmarks?.length || 0;
+
+  const sections = [
+    { id: "overview", title: "Overview", icon: Home },
+    { id: "factors", title: "Contributing Factors", icon: List },
+    { id: "strategies", title: "Management Strategies", icon: Swords },
+    { id: "optimization", title: "Optimization", icon: Settings },
+    { id: "interventions", title: "Interventions", icon: Zap },
+    { id: "alternatives", title: "Alternatives", icon: Route },
+  ];
+
+  const handleLogout = () => {
+    window.location.href = "/api/logout";
+  };
+
+  const getInitials = (firstName?: string, lastName?: string) => {
+    if (!firstName && !lastName) return "U";
+    return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase();
+  };
+
+  const getDisplayName = (firstName?: string, lastName?: string, email?: string) => {
+    if (firstName || lastName) {
+      return `${firstName || ""} ${lastName || ""}`.trim();
+    }
+    return email || "User";
+  };
+
+  return (
+    <aside className={cn("flex flex-shrink-0", className)}>
+      <div className="flex flex-col w-64 border-r border-sidebar-border bg-sidebar">
+        <div className="flex flex-col h-0 flex-1">
+          {/* Logo and brand */}
+          <div className="flex items-center h-16 px-4 bg-sidebar border-b border-sidebar-border">
+            <div className="flex items-center">
+              <UserRound className="h-8 w-8 text-sidebar-primary mr-3" />
+              <div>
+                <h1 className="text-lg font-semibold text-sidebar-foreground">Men's Health</h1>
+                <p className="text-xs text-muted-foreground">PDE5i Guide</p>
+              </div>
+            </div>
+          </div>
+
+          {/* User profile section */}
+          <div className="p-4 border-b border-sidebar-border">
+            <div className="flex items-center">
+              <div className="h-10 w-10 rounded-full bg-sidebar-primary flex items-center justify-center">
+                <span className="text-sm font-medium text-sidebar-primary-foreground">
+                  {getInitials(user?.firstName, user?.lastName)}
+                </span>
+              </div>
+              <div className="ml-3 flex-1">
+                <p className="text-sm font-medium text-sidebar-foreground truncate">
+                  {getDisplayName(user?.firstName, user?.lastName, user?.email)}
+                </p>
+                <div className="flex items-center mt-1">
+                  <span className="text-xs text-muted-foreground">Healthcare Provider</span>
+                  {user?.isAdmin && (
+                    <Badge variant="secondary" className="ml-2 text-xs">
+                      <Crown className="h-3 w-3 mr-1" />
+                      Admin
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Navigation menu */}
+          <nav className="flex-1 px-4 py-4 space-y-1">
+            {/* Guide sections */}
+            <div>
+              <h3 className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+                Guide Sections
+              </h3>
+              <div className="space-y-1">
+                {sections.map((section) => (
+                  <a
+                    key={section.id}
+                    href={section.id === "overview" ? "/" : `/guide/${section.id}`}
+                    className={cn(
+                      "group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                      currentSection === section.id
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                        : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    )}
+                    data-testid={`nav-${section.id}`}
+                  >
+                    <section.icon className="mr-3 h-4 w-4" />
+                    {section.title}
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            {/* Tools section */}
+            <div className="mt-6">
+              <h3 className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+                Tools
+              </h3>
+              <div className="space-y-1">
+                <button
+                  className="w-full text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors"
+                  data-testid="nav-search"
+                >
+                  <Search className="mr-3 h-4 w-4" />
+                  Search Guide
+                </button>
+                <a
+                  href="/bookmarks"
+                  className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors"
+                  data-testid="nav-bookmarks"
+                >
+                  <Bookmark className="mr-3 h-4 w-4" />
+                  My Bookmarks
+                  {bookmarkCount > 0 && (
+                    <Badge variant="secondary" className="ml-auto text-xs">
+                      {bookmarkCount}
+                    </Badge>
+                  )}
+                </a>
+                <button
+                  className="w-full text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors"
+                  data-testid="nav-ai-assistant"
+                >
+                  <Bot className="mr-3 h-4 w-4" />
+                  AI Assistant
+                  <span className="ml-auto h-2 w-2 bg-accent rounded-full"></span>
+                </button>
+              </div>
+            </div>
+
+            {/* Admin section (conditional) */}
+            {user?.isAdmin && (
+              <div className="mt-6">
+                <h3 className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+                  Administration
+                </h3>
+                <div className="space-y-1">
+                  <a
+                    href="/admin"
+                    className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors"
+                    data-testid="nav-admin"
+                  >
+                    <UsersRound className="mr-3 h-4 w-4" />
+                    User Management
+                  </a>
+                  <button
+                    className="w-full text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors"
+                    data-testid="nav-analytics"
+                  >
+                    <BarChart className="mr-3 h-4 w-4" />
+                    Usage Analytics
+                  </button>
+                </div>
+              </div>
+            )}
+          </nav>
+
+          {/* Bottom actions */}
+          <div className="flex-shrink-0 p-4 border-t border-sidebar-border">
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={handleLogout}
+              data-testid="button-logout"
+            >
+              <LogOut className="mr-2 h-4 w-4" />
+              Sign Out
+            </Button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}
