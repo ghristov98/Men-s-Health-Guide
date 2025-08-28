@@ -51,16 +51,22 @@ export function MobileNav({ isOpen, onClose, currentSection = "overview" }: Mobi
     { id: "alternatives", title: "Alternatives", icon: Route },
   ];
 
-  const handleLogout = () => {
-    window.location.href = "/api/logout";
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/logout", { method: "POST" });
+      window.location.reload();
+    } catch (error) {
+      console.error("Logout error:", error);
+      window.location.href = "/";
+    }
   };
 
-  const getInitials = (firstName?: string, lastName?: string) => {
+  const getInitials = (firstName?: string | null, lastName?: string | null) => {
     if (!firstName && !lastName) return "U";
     return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase();
   };
 
-  const getDisplayName = (firstName?: string, lastName?: string, email?: string) => {
+  const getDisplayName = (firstName?: string | null, lastName?: string | null, email?: string | null) => {
     if (firstName || lastName) {
       return `${firstName || ""} ${lastName || ""}`.trim();
     }

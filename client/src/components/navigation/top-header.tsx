@@ -20,7 +20,7 @@ export function TopHeader({ onToggleMobileMenu, onToggleChat }: TopHeaderProps) 
     document.documentElement.classList.toggle("dark");
   };
 
-  const getInitials = (firstName?: string, lastName?: string) => {
+  const getInitials = (firstName?: string | null, lastName?: string | null) => {
     if (!firstName && !lastName) return "U";
     return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase();
   };
@@ -119,7 +119,15 @@ export function TopHeader({ onToggleMobileMenu, onToggleChat }: TopHeaderProps) 
                   Admin Dashboard
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem onClick={() => window.location.href = "/api/logout"}>
+              <DropdownMenuItem onClick={async () => {
+                try {
+                  await fetch("/api/logout", { method: "POST" });
+                  window.location.reload();
+                } catch (error) {
+                  console.error("Logout error:", error);
+                  window.location.href = "/";
+                }
+              }}>
                 Sign Out
               </DropdownMenuItem>
             </DropdownMenuContent>

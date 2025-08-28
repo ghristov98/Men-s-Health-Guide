@@ -1,10 +1,119 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { UserRound, Shield, Github } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { UserRound, Shield, LogIn, UserPlus } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Landing() {
-  const handleLogin = () => {
-    window.location.href = "/api/login";
+  const [loginForm, setLoginForm] = useState({ email: "", password: "" });
+  const [signupForm, setSignupForm] = useState({ 
+    email: "", 
+    password: "", 
+    firstName: "", 
+    lastName: "" 
+  });
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const loginMutation = useMutation({
+    mutationFn: async (credentials: { email: string; password: string }) => {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(credentials),
+      });
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Login successful",
+        description: "Welcome back!",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    },
+    onError: () => {
+      toast({
+        title: "Login failed", 
+        description: "Invalid email or password",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const signupMutation = useMutation({
+    mutationFn: async (userData: { 
+      email: string; 
+      password: string; 
+      firstName: string; 
+      lastName: string; 
+    }) => {
+      const response = await fetch("/api/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(userData),
+      });
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error);
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Account created successfully",
+        description: "Welcome to Men's Health Guide!",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Signup failed",
+        description: error.message || "Failed to create account",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!loginForm.email || !loginForm.password) {
+      toast({
+        title: "Missing information",
+        description: "Please enter both email and password",
+        variant: "destructive",
+      });
+      return;
+    }
+    loginMutation.mutate(loginForm);
+  };
+
+  const handleSignup = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!signupForm.email || !signupForm.password) {
+      toast({
+        title: "Missing information",
+        description: "Please enter both email and password",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (signupForm.password.length < 6) {
+      toast({
+        title: "Password too short",
+        description: "Password must be at least 6 characters long",
+        variant: "destructive",
+      });
+      return;
+    }
+    signupMutation.mutate(signupForm);
   };
 
   return (
@@ -35,15 +144,119 @@ export default function Landing() {
                   </p>
                 </div>
 
-                <Button 
-                  onClick={handleLogin}
-                  className="w-full"
-                  size="lg"
-                  data-testid="button-login"
-                >
-                  <Github className="mr-3 h-5 w-5" />
-                  Continue with Replit
-                </Button>
+                <Tabs defaultValue="login" className="w-full">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="login" data-testid="tab-login">
+                      <LogIn className="mr-2 h-4 w-4" />
+                      Login
+                    </TabsTrigger>
+                    <TabsTrigger value="signup" data-testid="tab-signup">
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Create Account
+                    </TabsTrigger>
+                  </TabsList>
+                  
+                  <TabsContent value="login" className="space-y-4">
+                    <form onSubmit={handleLogin} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="login-email">Email</Label>
+                        <Input
+                          id="login-email"
+                          type="email"
+                          placeholder="Enter your email"
+                          value={loginForm.email}
+                          onChange={(e) => setLoginForm(prev => ({ ...prev, email: e.target.value }))}
+                          data-testid="input-login-email"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="login-password">Password</Label>
+                        <Input
+                          id="login-password"
+                          type="password"
+                          placeholder="Enter your password"
+                          value={loginForm.password}
+                          onChange={(e) => setLoginForm(prev => ({ ...prev, password: e.target.value }))}
+                          data-testid="input-login-password"
+                          required
+                        />
+                      </div>
+                      <Button 
+                        type="submit"
+                        className="w-full"
+                        size="lg"
+                        disabled={loginMutation.isPending}
+                        data-testid="button-submit-login"
+                      >
+                        {loginMutation.isPending ? "Logging in..." : "Login"}
+                      </Button>
+                    </form>
+                  </TabsContent>
+
+                  <TabsContent value="signup" className="space-y-4">
+                    <form onSubmit={handleSignup} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="signup-firstName">First Name</Label>
+                          <Input
+                            id="signup-firstName"
+                            type="text"
+                            placeholder="First name"
+                            value={signupForm.firstName}
+                            onChange={(e) => setSignupForm(prev => ({ ...prev, firstName: e.target.value }))}
+                            data-testid="input-signup-firstName"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="signup-lastName">Last Name</Label>
+                          <Input
+                            id="signup-lastName"
+                            type="text"
+                            placeholder="Last name"
+                            value={signupForm.lastName}
+                            onChange={(e) => setSignupForm(prev => ({ ...prev, lastName: e.target.value }))}
+                            data-testid="input-signup-lastName"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="signup-email">Email</Label>
+                        <Input
+                          id="signup-email"
+                          type="email"
+                          placeholder="Enter your email"
+                          value={signupForm.email}
+                          onChange={(e) => setSignupForm(prev => ({ ...prev, email: e.target.value }))}
+                          data-testid="input-signup-email"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="signup-password">Password</Label>
+                        <Input
+                          id="signup-password"
+                          type="password"
+                          placeholder="Enter your password (min 6 characters)"
+                          value={signupForm.password}
+                          onChange={(e) => setSignupForm(prev => ({ ...prev, password: e.target.value }))}
+                          data-testid="input-signup-password"
+                          required
+                          minLength={6}
+                        />
+                      </div>
+                      <Button 
+                        type="submit"
+                        className="w-full"
+                        size="lg"
+                        disabled={signupMutation.isPending}
+                        data-testid="button-submit-signup"
+                      >
+                        {signupMutation.isPending ? "Creating account..." : "Create Account"}
+                      </Button>
+                    </form>
+                  </TabsContent>
+                </Tabs>
 
                 <div className="mt-6 pt-6 border-t border-border">
                   <div className="text-sm text-muted-foreground space-y-4">
