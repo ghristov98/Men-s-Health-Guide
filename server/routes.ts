@@ -75,7 +75,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Bookmark routes
   app.get('/api/bookmarks', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const bookmarks = await storage.getUserBookmarks(userId);
       res.json(bookmarks);
     } catch (error) {
@@ -86,7 +86,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/bookmarks', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const bookmarkData = insertUserBookmarkSchema.parse({
         ...req.body,
         userId
@@ -111,7 +111,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/bookmarks/:contentId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { contentId } = req.params;
       await storage.removeBookmark(userId, contentId);
       res.status(204).send();
@@ -123,7 +123,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/bookmarks/check/:contentId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { contentId } = req.params;
       const isBookmarked = await storage.isBookmarked(userId, contentId);
       res.json({ isBookmarked });
@@ -136,7 +136,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Chat routes
   app.get('/api/chat/conversations', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const conversations = await storage.getUserConversations(userId);
       res.json(conversations);
     } catch (error) {
@@ -158,7 +158,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/chat/message', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { message, conversationId } = req.body;
       
       if (!message) {
@@ -207,7 +207,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin routes
   app.post('/api/admin/make-admin/:userId', isAuthenticated, async (req: any, res) => {
     try {
-      const requestingUser = await storage.getUser(req.user.claims.sub);
+      const requestingUser = await storage.getUser(req.user.id);
       if (!requestingUser?.isAdmin) {
         return res.status(403).json({ message: "Admin access required" });
       }
