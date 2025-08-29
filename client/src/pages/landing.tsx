@@ -305,7 +305,7 @@ export default function Landing() {
                 <h3 className="text-lg font-semibold text-card-foreground text-center">
                   Professional Medical Education
                 </h3>
-                <p className="text-muted-foreground text-sm mt-2">
+                <p className="text-sm mt-2 text-center text-[#000000] bg-[#00000000]">
                   Evidence-based content designed for healthcare professionals 
                   and informed patients seeking comprehensive understanding of 
                   treatment options.
