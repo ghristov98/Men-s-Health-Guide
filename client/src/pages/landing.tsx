@@ -301,7 +301,7 @@ export default function Landing() {
           <div className="absolute inset-0 bg-primary/10"></div>
           <div className="absolute bottom-0 left-0 right-0 p-8">
             <Card className="bg-card/95 backdrop-blur-sm border">
-              <CardContent className="p-6">
+              <CardContent className="p-6 text-[#020817] bg-[transparent]">
                 <h3 className="text-lg font-semibold text-card-foreground">
                   Professional Medical Education
                 </h3>
