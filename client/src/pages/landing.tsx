@@ -49,34 +49,36 @@ export default function Landing() {
   });
 
   const signupMutation = useMutation({
-    mutationFn: async (userData: { 
-      email: string; 
-      password: string; 
-      firstName: string; 
-      lastName: string; 
-    }) => {
+    mutationFn: async (userData: { email: string; password: string; firstName: string; lastName: string }) => {
       const response = await fetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(userData),
       });
       if (!response.ok) {
-        const error = await response.text();
-        throw new Error(error);
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Signup failed");
       }
       return response.json();
     },
-    onSuccess: () => {
-      toast({
-        title: "Account created successfully",
-        description: "Welcome to Men's Health Guide!",
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    onSuccess: (data) => {
+      if (data.requiresVerification) {
+        toast({
+          title: "Account created successfully",
+          description: "Please check your email and click the verification link before logging in.",
+        });
+      } else {
+        toast({
+          title: "Account created successfully",
+          description: "Welcome! You can now access all features.",
+        });
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      }
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast({
         title: "Signup failed",
-        description: error.message || "Failed to create account",
+        description: error.message || "Please try again",
         variant: "destructive",
       });
     },
@@ -155,7 +157,7 @@ export default function Landing() {
                       Create Account
                     </TabsTrigger>
                   </TabsList>
-                  
+
                   <TabsContent value="login" className="space-y-4">
                     <form onSubmit={handleLogin} className="space-y-4">
                       <div className="space-y-2">
@@ -268,7 +270,7 @@ export default function Landing() {
                         <li>Clinical decision support</li>
                       </ul>
                     </div>
-                    
+
                     <div>
                       <p className="font-semibold mb-2">For Patients:</p>
                       <ul className="list-disc list-inside space-y-1 text-xs">

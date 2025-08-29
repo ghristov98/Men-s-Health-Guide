@@ -13,7 +13,7 @@ import {
   type InsertChatMessage,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, gt } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
@@ -22,13 +22,16 @@ export interface IStorage {
   createUser(user: { email: string; password: string; firstName?: string | null; lastName?: string | null }): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
   makeUserAdmin(userId: string): Promise<User | undefined>;
-  
+  setVerificationToken(userId: string, token: string, expires: Date): Promise<void>;
+  verifyEmail(token: string): Promise<User | null>;
+  getUserByVerificationToken(token: string): Promise<User | null>;
+
   // Bookmark operations
   getUserBookmarks(userId: string): Promise<UserBookmark[]>;
   addBookmark(bookmark: InsertUserBookmark): Promise<UserBookmark>;
   removeBookmark(userId: string, contentId: string): Promise<void>;
   isBookmarked(userId: string, contentId: string): Promise<boolean>;
-  
+
   // Chat operations
   getUserConversations(userId: string): Promise<ChatConversation[]>;
   createConversation(conversation: InsertChatConversation): Promise<ChatConversation>;
@@ -72,13 +75,52 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async makeUserAdmin(userId: string): Promise<User | undefined> {
+  async makeUserAdmin(userId: string): Promise<User | null> {
     const [user] = await db
       .update(users)
       .set({ isAdmin: true, updatedAt: new Date() })
       .where(eq(users.id, userId))
       .returning();
-    return user;
+    return user || null;
+  }
+
+  async setVerificationToken(userId: string, token: string, expires: Date): Promise<void> {
+    await db
+      .update(users)
+      .set({ 
+        verificationToken: token, 
+        verificationTokenExpires: expires,
+        updatedAt: new Date() 
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async verifyEmail(token: string): Promise<User | null> {
+    const [user] = await db
+      .update(users)
+      .set({ 
+        emailVerified: true, 
+        verificationToken: null, 
+        verificationTokenExpires: null,
+        updatedAt: new Date()
+      })
+      .where(and(
+        eq(users.verificationToken, token),
+        gt(users.verificationTokenExpires, new Date())
+      ))
+      .returning();
+    return user || null;
+  }
+
+  async getUserByVerificationToken(token: string): Promise<User | null> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(and(
+        eq(users.verificationToken, token),
+        gt(users.verificationTokenExpires, new Date())
+      ));
+    return user || null;
   }
 
   // Bookmark operations
@@ -152,13 +194,13 @@ export class DatabaseStorage implements IStorage {
       .insert(chatMessages)
       .values(message)
       .returning();
-    
+
     // Update conversation timestamp
     await db
       .update(chatConversations)
       .set({ updatedAt: new Date() })
       .where(eq(chatConversations.id, message.conversationId));
-    
+
     return newMessage;
   }
 

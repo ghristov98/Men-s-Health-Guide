@@ -6,6 +6,7 @@ import connectPg from "connect-pg-simple";
 import bcrypt from "bcryptjs";
 import { storage } from "./storage";
 import type { User } from "@shared/schema";
+import { generateVerificationToken, getVerificationTokenExpiry, sendVerificationEmail } from "./services/emailService";
 
 export function getSession() {
   const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
@@ -52,6 +53,10 @@ export async function setupAuth(app: Express) {
         const isValidPassword = await bcrypt.compare(password, user.password);
         if (!isValidPassword) {
           return done(null, false, { message: 'Invalid email or password' });
+        }
+
+        if (!user.emailVerified) {
+          return done(null, false, { message: 'Please verify your email before logging in' });
         }
 
         return done(null, user);
@@ -111,15 +116,78 @@ export async function setupAuth(app: Express) {
         lastName: lastName || null,
       });
 
-      // Log the user in
-      req.login(newUser, (err) => {
-        if (err) {
-          return res.status(500).json({ message: "Error logging in after signup" });
-        }
-        res.status(201).json({ user: newUser, message: "Account created successfully" });
+      // Generate verification token
+      const verificationToken = generateVerificationToken();
+      const tokenExpiry = getVerificationTokenExpiry();
+      
+      await storage.setVerificationToken(newUser.id, verificationToken, tokenExpiry);
+      
+      // Send verification email
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      await sendVerificationEmail(email, verificationToken, baseUrl);
+
+      res.status(201).json({ 
+        message: "Account created successfully. Please check your email to verify your account before logging in.",
+        requiresVerification: true
       });
     } catch (error) {
       console.error("Signup error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Email verification endpoint
+  app.get("/api/verify-email", async (req, res) => {
+    try {
+      const { token } = req.query;
+      
+      if (!token || typeof token !== 'string') {
+        return res.status(400).json({ message: "Invalid verification token" });
+      }
+
+      const user = await storage.verifyEmail(token);
+      if (!user) {
+        return res.status(400).json({ message: "Invalid or expired verification token" });
+      }
+
+      res.json({ message: "Email verified successfully. You can now log in." });
+    } catch (error) {
+      console.error("Email verification error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Resend verification email endpoint
+  app.post("/api/resend-verification", async (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      if (user.emailVerified) {
+        return res.status(400).json({ message: "Email is already verified" });
+      }
+
+      // Generate new verification token
+      const verificationToken = generateVerificationToken();
+      const tokenExpiry = getVerificationTokenExpiry();
+      
+      await storage.setVerificationToken(user.id, verificationToken, tokenExpiry);
+      
+      // Send verification email
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      await sendVerificationEmail(email, verificationToken, baseUrl);
+
+      res.json({ message: "Verification email sent. Please check your inbox." });
+    } catch (error) {
+      console.error("Resend verification error:", error);
       res.status(500).json({ message: "Internal server error" });
     }
   });
