@@ -300,12 +300,12 @@ export default function Landing() {
           />
           <div className="absolute inset-0 bg-primary/10"></div>
           <div className="absolute bottom-0 left-0 right-0 p-8">
-            <Card className="bg-card/95 backdrop-blur-sm border">
-              <CardContent className="p-6 text-[#020817] bg-[transparent]">
-                <h3 className="text-lg font-semibold text-card-foreground text-center">
+            <Card className="bg-card/95 backdrop-blur-sm border shadow-lg">
+              <CardContent className="p-4 sm:p-6 lg:p-8">
+                <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-card-foreground text-center mb-3 sm:mb-4 leading-tight">
                   Professional Medical Education
                 </h3>
-                <p className="text-sm mt-2 text-center text-[#000000] bg-[#00000000]">
+                <p className="text-sm sm:text-base lg:text-lg text-card-foreground/90 text-center leading-relaxed max-w-prose mx-auto">
                   Evidence-based content designed for healthcare professionals 
                   and informed patients seeking comprehensive understanding of 
                   treatment options.
